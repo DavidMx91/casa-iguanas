@@ -169,6 +169,41 @@ table.t td.cur{font-weight:700}
 .tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--bg);font-size:.8rem;padding:8px 10px;border-radius:8px;z-index:60;max-width:240px}
 .login{position:fixed;inset:0;background:var(--bg);z-index:80;display:flex;align-items:center;justify-content:center;padding:24px 16px}
 .login .box{max-width:400px;width:100%;text-align:center;display:flex;flex-direction:column;gap:14px;align-items:center}
+
+/* documentos: confirmacion y recibo */
+#docRoot{position:fixed;inset:0;z-index:90;background:var(--bg);overflow:auto;padding:16px}
+.docbar{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;max-width:780px;margin:0 auto 14px}
+.paper{background:#fff;color:#12361A;max-width:780px;margin:0 auto;padding:36px 40px;border-radius:6px;box-shadow:0 4px 24px rgba(0,0,0,.12);font-family:var(--f-body);font-size:14.5px;line-height:1.5}
+.paper .dh{display:flex;gap:16px;align-items:center;border-bottom:2px solid #1F5F2A;padding-bottom:14px;margin-bottom:18px}
+.paper .dh img{width:92px;height:92px;flex:none}
+.paper .dn{font-family:var(--f-display);font-size:1.35rem;font-weight:700}
+.paper .dm{font-size:.82rem;color:#5B6A50}
+.paper h1{font-family:var(--f-display);font-size:1.4rem;margin:0 0 4px}
+.paper h2{font-family:var(--f-display);font-size:1rem;margin:18px 0 4px}
+.paper .df{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:.85rem;color:#5B6A50;margin-bottom:14px}
+.paper .dl{margin:6px 0}
+.paper .dt{width:100%;border-collapse:collapse;margin:10px 0}
+.paper .dt th{text-align:left;font-weight:600;color:#5B6A50;width:40%;padding:7px 8px;border-bottom:1px solid #E8DFCC;vertical-align:top}
+.paper .dt td{padding:7px 8px;border-bottom:1px solid #E8DFCC;text-transform:none}
+.paper .dtm td{text-align:right}
+.paper .dw{color:#94600E}
+.paper .dbig{background:#FBF6EC;border:1px solid #E8DFCC;border-radius:8px;padding:16px 18px;margin:12px 0;display:grid;gap:2px}
+.paper .dk{font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:#5B6A50;font-weight:700;margin-top:8px}
+.paper .dv{font-family:var(--f-display);font-size:1.25rem;font-weight:700}
+.paper .dv.dsm{font-family:var(--f-body);font-size:.98rem;font-weight:600}
+.paper .dletras{font-size:.85rem;color:#5B6A50}
+.paper .dfirma{margin:46px auto 0;max-width:280px;text-align:center;font-size:.9rem}
+.paper .dlinea{border-top:1px solid #12361A;margin-bottom:6px}
+.paper .dfoot{margin-top:22px;text-align:center;font-style:italic;color:#5B6A50}
+@media (max-width:560px){.paper{padding:22px 18px}.paper .dh img{width:64px;height:64px}}
+@media print{
+  @page{size:letter;margin:14mm}
+  body.doc-open > *:not(#docRoot){display:none!important}
+  body.doc-open{background:#fff}
+  #docRoot{position:static;padding:0;background:#fff;overflow:visible}
+  .docbar{display:none!important}
+  .paper{box-shadow:none;max-width:none;padding:0}
+}
 @media (prefers-reduced-motion:no-preference){.sheet{animation:up .18s ease-out}@keyframes up{from{transform:translateY(16px);opacity:.6}}}
 </style>
 </head>
@@ -252,7 +287,9 @@ const DEFAULT_CFG={
   deptos:[{id:"d1",nombre:"Departamento 1",capacidad:2},{id:"d2",nombre:"Departamento 2",capacidad:2}],
   plataformas:[{id:"airbnb",nombre:"Airbnb",comision:3},{id:"booking",nombre:"Booking.com",comision:15},{id:"directo",nombre:"Directo",comision:0},{id:"vrbo",nombre:"Vrbo / Expedia",comision:8}],
   catGasto:["Limpieza","Lavandería y blancos","Luz (CFE)","Agua","Internet","Gas","Mantenimiento y reparaciones","Amenidades para huéspedes","Comisiones bancarias","Impuestos y predial","Publicidad y fotos","Otros"],
-  catInversion:["Construcción y remodelación","Mobiliario","Camas y colchones","Blancos y textiles","Electrónica (TV, internet)","Baños y plomería","Decoración","Permisos y trámites","Fotografía y anuncios","Otros"]
+  catInversion:["Construcción y remodelación","Mobiliario","Camas y colchones","Blancos y textiles","Electrónica (TV, internet)","Baños y plomería","Decoración","Permisos y trámites","Fotografía y anuncios","Otros"],
+  docs:{negocio:"Casa de las Iguanas",direccion:"Frente a la colonia Tamarindos, muy cerca de La Punta de Zicatela, Puerto Escondido, Oaxaca, México",telefono:"",correo:"",titular:"",checkin:"",checkout:"",
+    descripcion:"Habitación de madera con cama King, baño completo privado, pequeño balcón privado, Smart TV de 43 pulgadas e internet. Corredor común con hamacas.",politicas:""}
 };
 const PCOL=["var(--p1)","var(--p2)","var(--p3)","var(--p4)","var(--p5)","var(--p6)"];
 const DCOL=["var(--d1)","var(--d2)","var(--p1)","var(--p4)"];
@@ -472,6 +509,14 @@ function vAjustes(){
     </tbody></table></div>
     <div class="addrow"><button class="btn" id="addPlat">+ Agregar plataforma</button><button class="btn primary" id="savePlats">Guardar plataformas</button></div></section>
    ${["catGasto","catInversion"].map(k=>`<section class="stack"><h2>${k==="catGasto"?"Categorías de gasto":"Categorías de inversión"}</h2><div class="chips">${S.cfg[k].map((c,i)=>`<span class="chip">${esc(c)}<button aria-label="Quitar ${esc(c)}" data-rmcat="${k}:${i}">×</button></span>`).join("")}</div><div class="addrow"><input id="add-${k}" class="inp" placeholder="Nueva categoría"><button class="btn" data-addcat="${k}">Agregar</button></div></section>`).join("")}
+   <section class="stack"><h2>Datos para confirmaciones y recibos</h2><p class="muted small" style="margin:0">Aparecen en los documentos que se generan para cada renta. Lo que dejes vacío no se imprime.</p>
+    ${(()=>{const c=docCfg();const f=(k,l,ph,area)=>`<div class="field"><label for="doc-${k}">${l}</label>${area?`<textarea id="doc-${k}" rows="3" placeholder="${ph}">${esc(c[k]||"")}</textarea>`:`<input id="doc-${k}" value="${esc(c[k]||"")}" placeholder="${ph}">`}</div>`;
+      return `${f("negocio","Nombre del alojamiento","Casa de las Iguanas")}${f("direccion","Dirección","Calle, colonia, Puerto Escondido, Oaxaca")}
+      <div class="two">${f("telefono","Teléfono / WhatsApp","954 000 0000")}${f("correo","Correo","correo@ejemplo.com")}</div>
+      <div class="two">${f("checkin","Hora de llegada (check-in)","15:00")}${f("checkout","Hora de salida (check-out)","11:00")}</div>
+      ${f("titular","Quién firma el recibo","Nombre de quien recibe el pago")}
+      ${f("descripcion","Descripción del alojamiento","",true)}${f("politicas","Políticas (cancelación, mascotas, etc.)","Ej. Cancelación sin costo hasta 7 días antes de la llegada.",true)}`;})()}
+    <div><button class="btn primary" id="saveDocs">Guardar datos</button></div></section>
    <section class="stack"><h2>Exportar</h2><p class="muted small" style="margin:0">Copia todas las rentas en CSV para Excel o Google Sheets.</p><div><button class="btn" id="copyCsv">Copiar rentas (CSV)</button></div><textarea id="csvOut" class="inp" hidden style="width:100%;height:120px;font-size:.8rem"></textarea></section>
   </div>`;
 }
@@ -485,6 +530,7 @@ function bindView(){
   v.querySelectorAll("[data-editg]").forEach(el=>el.onclick=()=>openGasto(S.gastos.find(g=>g.id===el.dataset.editg)));
   v.querySelectorAll("[data-editi]").forEach(el=>el.onclick=()=>openInv(S.inversion.find(g=>g.id===el.dataset.editi)));
   const fq=$("#fq"); if(fq){fq.oninput=()=>{S.filt.q=fq.value;const p=fq.selectionStart;render();const n=$("#fq");n.focus();try{n.setSelectionRange(p,p)}catch(e){}};$("#fd").onchange=e=>{S.filt.depto=e.target.value;render()};$("#fp").onchange=e=>{S.filt.plat=e.target.value;render()};}
+  const sdoc=$("#saveDocs"); if(sdoc) sdoc.onclick=()=>{const d={};for(const k of Object.keys(DEFAULT_CFG.docs)){const el=$("#doc-"+k);d[k]=el?el.value.trim():"";}saveCfg({...S.cfg,docs:d},"Datos guardados");};
   const sd=$("#saveDeptos"); if(sd) sd.onclick=()=>saveCfg({...S.cfg,deptos:S.cfg.deptos.map((d,i)=>({...d,nombre:$("#dn-"+i).value.trim()||d.nombre,capacidad:parseInt($("#dc-"+i).value,10)||null}))},"Departamentos guardados");
   const readPlats=()=>S.cfg.plataformas.map((p,i)=>({...p,nombre:$("#pn-"+i).value.trim()||p.nombre,comision:num($("#pc-"+i).value)}));
   const sp=$("#savePlats"); if(sp) sp.onclick=()=>saveCfg({...S.cfg,plataformas:readPlats()},"Plataformas guardadas");
@@ -511,6 +557,68 @@ function armDelete(btn,fn){btn.onclick=()=>{if(btn.classList.contains("armed"))r
 const actions=(del)=>`<p class="notice bad" id="fErr" hidden></p><div class="actions">${del?'<button type="button" class="btn danger" id="fDel">Eliminar</button>':""}<div class="right"><button type="button" class="btn" id="fCancel">Cancelar</button><button type="submit" class="btn primary" id="fSave">Guardar</button></div></div>`;
 const fail=msg=>{const e=$("#fErr");e.textContent=msg;e.hidden=false;};
 
+/* ---------- confirmaciones y recibos ---------- */
+const UNI=["","UNO","DOS","TRES","CUATRO","CINCO","SEIS","SIETE","OCHO","NUEVE","DIEZ","ONCE","DOCE","TRECE","CATORCE","QUINCE","DIECISEIS","DIECISIETE","DIECIOCHO","DIECINUEVE","VEINTE","VEINTIUNO","VEINTIDOS","VEINTITRES","VEINTICUATRO","VEINTICINCO","VEINTISEIS","VEINTISIETE","VEINTIOCHO","VEINTINUEVE"];
+const DEC=["","","","TREINTA","CUARENTA","CINCUENTA","SESENTA","SETENTA","OCHENTA","NOVENTA"];
+const CEN=["","CIENTO","DOSCIENTOS","TRESCIENTOS","CUATROCIENTOS","QUINIENTOS","SEISCIENTOS","SETECIENTOS","OCHOCIENTOS","NOVECIENTOS"];
+function _l999(n){if(n===0)return "";if(n===100)return "CIEN";const c=Math.floor(n/100),r=n%100;let t=CEN[c];let u="";if(r<30)u=UNI[r];else{u=DEC[Math.floor(r/10)]+(r%10?" Y "+UNI[r%10]:"");}return (t+" "+u).trim();}
+function numLetras(n){n=Math.floor(Math.abs(n));if(n===0)return "CERO";const mill=Math.floor(n/1e6),miles=Math.floor((n%1e6)/1000),resto=n%1000;let p=[];
+  if(mill)p.push(mill===1?"UN MILLON":_l999(mill).replace(/UNO$/,"UN")+" MILLONES");
+  if(miles)p.push(miles===1?"MIL":_l999(miles).replace(/UNO$/,"UN")+" MIL");
+  if(resto)p.push(_l999(resto));return p.join(" ");}
+const pesosLetras=v=>{const n=Math.round((+v||0)*100)/100;const ent=Math.floor(n),cent=Math.round((n-ent)*100);return `${numLetras(ent)} ${ent===1?"PESO":"PESOS"} ${String(cent).padStart(2,"0")}/100 M.N.`;};
+const fDoc=f=>f?parseD(f).toLocaleDateString("es-MX",{weekday:"long",day:"numeric",month:"long",year:"numeric"}):"—";
+const folioDe=r=>"CI-"+String(r.creado||r.checkin||"").slice(0,10).replace(/-/g,"").slice(2)+"-"+String(r.id||"").slice(0,4).toUpperCase();
+const docCfg=()=>({...DEFAULT_CFG.docs,...(S.cfg.docs||{})});
+
+function docHTML(kind,r){
+  const c=docCfg(), n=noches(r), tot=+r.total||0, rec=recibido(r), pen=pendiente(r), hoy=fDoc(todayStr());
+  const logo=(document.getElementById("logoLogin")||{}).src||"";
+  const fila=(k,v)=>v===""||v==null?"":`<tr><th>${k}</th><td>${v}</td></tr>`;
+  const head=`<header class="dh"><img src="${logo}" alt="Casa de las Iguanas"><div><div class="dn">${esc(c.negocio)}</div><div class="dm">${esc(c.direccion)}</div><div class="dm">${[c.telefono&&("Tel. / WhatsApp "+esc(c.telefono)),c.correo&&esc(c.correo)].filter(Boolean).join(" · ")}</div></div></header>`;
+  const estancia=`${fila("Huésped",esc(r.huesped||"—"))}${fila("Personas",r.personas||"—")}${fila("Alojamiento",esc(deptoNom(r.depto)))}
+    ${fila("Llegada",fDoc(r.checkin)+(c.checkin?` · a partir de las ${esc(c.checkin)}`:""))}${fila("Salida",fDoc(r.checkout)+(c.checkout?` · antes de las ${esc(c.checkout)}`:""))}
+    ${fila("Noches",n)}${r.plataforma&&r.plataforma!=="directo"?fila("Reservado por",esc(platNom(r.plataforma))):""}`;
+  if(kind==="confirmacion"){
+    return `${head}<h1>Confirmación de reservación</h1><div class="df"><span>Folio <b>${folioDe(r)}</b></span><span>Emitida el ${hoy}</span></div>
+      <p class="dl">Hola ${esc((r.huesped||"").split(" ")[0]||"")}, gracias por elegirnos. Tu reservación quedó confirmada con estos datos:</p>
+      <table class="dt">${estancia}</table>
+      <table class="dt dtm">${fila("Tarifa por noche",money(n?tot/n:tot))}${fila("Total de la estancia",`<b>${money(tot)}</b>`)}${fila("Pagado a la fecha",money(rec))}${fila("Saldo pendiente",pen>0?`<b class="dw">${money(pen)}</b>`:"<b>Liquidado</b>")}</table>
+      ${c.descripcion?`<h2>Tu alojamiento</h2><p class="dl">${esc(c.descripcion)}</p>`:""}
+      ${r.nota?`<h2>Notas</h2><p class="dl">${esc(r.nota)}</p>`:""}
+      ${c.politicas?`<h2>Políticas</h2><p class="dl" style="white-space:pre-line">${esc(c.politicas)}</p>`:""}
+      <p class="dfoot">Olas, café y el placer de sentirse en casa. ¡Te esperamos en Puerto Escondido!</p>`;
+  }
+  const concepto=rec>=tot&&tot>0?"pago total":"anticipo";
+  return `${head}<h1>Recibo de pago</h1><div class="df"><span>Folio <b>R-${folioDe(r).slice(3)}</b></span><span>${hoy}</span></div>
+    <div class="dbig"><div class="dk">Recibimos de</div><div class="dv">${esc(r.huesped||"—")}</div>
+    <div class="dk">La cantidad de</div><div class="dv">${money(rec)}</div><div class="dletras">(${pesosLetras(rec)})</div>
+    <div class="dk">Por concepto de</div><div class="dv dsm">${concepto==="anticipo"?"Anticipo":"Pago total"} de hospedaje en ${esc(deptoNom(r.depto))}, del ${fCorta(r.checkin)} al ${fCorta(r.checkout)} (${n} noche${n===1?"":"s"}), reservación ${folioDe(r)}.</div></div>
+    <table class="dt dtm">${fila("Total de la estancia",money(tot))}${fila("Pagado a la fecha",money(rec))}${fila("Saldo pendiente",pen>0?`<b class="dw">${money(pen)}</b>`:"<b>Liquidado</b>")}</table>
+    <div class="dfirma"><div class="dlinea"></div><div>Recibió${c.titular?": "+esc(c.titular):""}</div><div class="dm">${esc(c.negocio)}</div></div>`;
+}
+function docTexto(kind,r){
+  const c=docCfg(),n=noches(r),tot=+r.total||0,rec=recibido(r),pen=pendiente(r);
+  if(kind==="confirmacion") return [`*${c.negocio}* — Confirmación de reservación`,`Folio: ${folioDe(r)}`,`Huésped: ${r.huesped||""} (${r.personas||0} personas)`,`Alojamiento: ${deptoNom(r.depto)}`,`Llegada: ${fDoc(r.checkin)}${c.checkin?" desde las "+c.checkin:""}`,`Salida: ${fDoc(r.checkout)}${c.checkout?" antes de las "+c.checkout:""}`,`Noches: ${n}`,`Total: ${money(tot)}`,`Pagado: ${money(rec)}`,`Saldo pendiente: ${pen>0?money(pen):"Liquidado"}`,c.direccion?`Dirección: ${c.direccion}`:"",`¡Te esperamos!`].filter(Boolean).join("\n");
+  return [`*${c.negocio}* — Recibo de pago R-${folioDe(r).slice(3)}`,`Recibimos de ${r.huesped||""} la cantidad de ${money(rec)} (${pesosLetras(rec)})`,`Por ${rec>=tot&&tot>0?"pago total":"anticipo"} de hospedaje en ${deptoNom(r.depto)}, del ${fCorta(r.checkin)} al ${fCorta(r.checkout)}.`,`Total: ${money(tot)} · Saldo pendiente: ${pen>0?money(pen):"Liquidado"}`].join("\n");
+}
+function showDoc(kind,r){
+  closeModal();
+  let root=document.getElementById("docRoot"); if(!root){root=document.createElement("div");root.id="docRoot";document.body.appendChild(root);}
+  root.innerHTML=`<div class="docbar"><button class="btn primary" id="docPrint">Imprimir / Guardar PDF</button><button class="btn" id="docCopy">Copiar para WhatsApp</button><button class="btn" id="docOther">${kind==="confirmacion"?"Ver recibo":"Ver confirmación"}</button><button class="btn" id="docClose">Cerrar</button></div><article class="paper">${docHTML(kind,r)}</article>`;
+  root.hidden=false; document.body.classList.add("doc-open"); scrollTo({top:0});
+  $("#docPrint").onclick=()=>window.print();
+  $("#docCopy").onclick=()=>{const t=docTexto(kind,r);(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast("Texto copiado: pégalo en WhatsApp")).catch(()=>{prompt("Copia este texto:",t);});};
+  $("#docOther").onclick=()=>showDoc(kind==="confirmacion"?"recibo":"confirmacion",r);
+  $("#docClose").onclick=()=>{root.hidden=true;root.innerHTML="";document.body.classList.remove("doc-open");};
+}
+function docChooser(r){
+  modal("Renta guardada",`<p class="muted" style="margin:10px 0 0">¿Quieres generar un documento para ${esc(r.huesped||"el huésped")}?</p>
+    <div class="actions" style="margin-top:16px"><button type="button" class="btn" id="dcNo">Ahora no</button><div class="right"><button type="button" class="btn" id="dcRec">Recibo de pago</button><button type="button" class="btn primary" id="dcConf">Confirmación de reserva</button></div></div>`,()=>{
+    $("#dcNo").onclick=closeModal; $("#dcConf").onclick=()=>showDoc("confirmacion",r); $("#dcRec").onclick=()=>showDoc("recibo",r);
+  });
+}
+
 function openReserva(r,preset){
   const d=r?{...r}:{depto:store.get("ig-depto")||S.cfg.deptos[0].id,plataforma:store.get("ig-plat")||S.cfg.plataformas[0]?.id,checkin:todayStr(),checkout:addDays(todayStr(),1),personas:2,estado:"confirmada",pagado:true,...(preset||{})};
   modal(r?"Editar renta":"Nueva renta",`<form id="fr" novalidate>
@@ -526,7 +634,9 @@ function openReserva(r,preset){
     <div class="addrow" style="margin-top:-6px"><button type="button" class="btn sm" id="rPagoTotal">Pagó completo</button><button type="button" class="btn sm" id="rPago50">Anticipo 50%</button><button type="button" class="btn sm" id="rPago0">Sin pago</button></div>
     <div class="calc" id="rPend"></div>
     <div class="field"><label for="rNota">Nota</label><textarea id="rNota" rows="2" placeholder="Ej. llegan tarde, piden cuna, pagó 50% de anticipo">${esc(d.nota||"")}</textarea></div>
+    ${r?`<div class="addrow"><button type="button" class="btn" id="rDocConf">Confirmación de reserva</button><button type="button" class="btn" id="rDocRec">Recibo de pago</button></div>`:""}
     ${actions(!!r)}</form>`,()=>{
+    if(r){$("#rDocConf").onclick=()=>showDoc("confirmacion",r);$("#rDocRec").onclick=()=>showDoc("recibo",r);}
     let comTouched=!!r;
     const calc=()=>{const n=Math.max(0,diffDays($("#rIn").value||todayStr(),$("#rOut").value||todayStr()));const t=num($("#rTot").value),c=num($("#rCom").value),rt=num($("#rRet").value);
       $("#rCalc").innerHTML=`<span>${n} noche${n===1?"":"s"}${n?` · ${money0(t/n)} por noche`:""}</span><span>Neto para ustedes: <b>${money(t-c-rt)}</b></span>`;
@@ -554,7 +664,7 @@ function openReserva(r,preset){
       if(body.estado!=="cancelada"){const c=choque(body,r&&r.id);if(c) return fail(`Se cruza con la renta de ${c.huesped||"otro huésped"} (${fCorta(c.checkin)} → ${fCorta(c.checkout)}) en ese departamento.`);}
       store.set("ig-depto",body.depto);store.set("ig-plat",body.plataforma);
       $("#fSave").disabled=true;const ref=r?S.db.doc("ig_reservas/"+r.id):S.db.collection("ig_reservas").doc();
-      if(await write(()=>ref.set(body))){closeModal();toast(r?"Renta actualizada":"Renta registrada");if(!r&&nochesEnMes(body,S.mes)===0){S.mes=monthOf(body.checkin);render();}} else $("#fSave").disabled=false;};
+      if(await write(()=>ref.set(body))){closeModal();toast(r?"Renta actualizada":"Renta registrada");if(!r&&nochesEnMes(body,S.mes)===0){S.mes=monthOf(body.checkin);render();}if(!r&&body.estado!=="cancelada")docChooser({...body,id:ref.id});} else $("#fSave").disabled=false;};
   });
 }
 function openGasto(g){
@@ -600,7 +710,7 @@ async function write(fn){
   const r=await Promise.race([p.then(()=>"ok",e=>({err:e})),new Promise(res=>setTimeout(()=>res("pending"),2500))]);
   if(r==="ok")return true; if(r==="pending"){p.catch(failWrite);return true;} return failWrite(r.err);
 }
-async function saveCfg(next,msg){const body={deptos:next.deptos,plataformas:next.plataformas,catGasto:next.catGasto,catInversion:next.catInversion};if(await write(()=>S.db.doc("ig_config/main").set(body)))toast(msg);}
+async function saveCfg(next,msg){const body={deptos:next.deptos,plataformas:next.plataformas,catGasto:next.catGasto,catInversion:next.catInversion,docs:next.docs||DEFAULT_CFG.docs};if(await write(()=>S.db.doc("ig_config/main").set(body)))toast(msg);}
 let toastT;function toast(m){let t=document.querySelector(".toast");if(!t){t=document.createElement("div");t.className="toast";t.setAttribute("role","status");document.body.appendChild(t);}t.textContent=m;clearTimeout(toastT);toastT=setTimeout(()=>t.remove(),2800);}
 
 /* ---------- navegación ---------- */
@@ -633,7 +743,7 @@ onAuthStateChanged(auth,user=>{
   unsubs.push(DB.collection("ig_reservas").onSnapshot(s=>{S.reservas=s.docs.map(d=>({id:d.id,...d.data()}));loaded.r=true;done();},onErr));
   unsubs.push(DB.collection("ig_gastos").onSnapshot(s=>{S.gastos=s.docs.map(d=>({id:d.id,...d.data()}));loaded.g=true;done();},onErr));
   unsubs.push(DB.collection("ig_inversion").onSnapshot(s=>{S.inversion=s.docs.map(d=>({id:d.id,...d.data()}));loaded.i=true;done();},onErr));
-  unsubs.push(DB.doc("ig_config/main").onSnapshot(s=>{if(s.exists){const x=s.data();S.cfg={deptos:x.deptos?.length?x.deptos:structuredClone(DEFAULT_CFG.deptos),plataformas:x.plataformas?.length?x.plataformas:structuredClone(DEFAULT_CFG.plataformas),catGasto:x.catGasto?.length?x.catGasto:[...DEFAULT_CFG.catGasto],catInversion:x.catInversion?.length?x.catInversion:[...DEFAULT_CFG.catInversion]};}loaded.c=true;done();},onErr));
+  unsubs.push(DB.doc("ig_config/main").onSnapshot(s=>{if(s.exists){const x=s.data();S.cfg={deptos:x.deptos?.length?x.deptos:structuredClone(DEFAULT_CFG.deptos),plataformas:x.plataformas?.length?x.plataformas:structuredClone(DEFAULT_CFG.plataformas),catGasto:x.catGasto?.length?x.catGasto:[...DEFAULT_CFG.catGasto],catInversion:x.catInversion?.length?x.catInversion:[...DEFAULT_CFG.catInversion],docs:{...DEFAULT_CFG.docs,...(x.docs||{})}};}loaded.c=true;done();},onErr));
 });
 addEventListener("online",()=>render());
 })();
