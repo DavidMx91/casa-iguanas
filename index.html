@@ -501,7 +501,7 @@ function vInversion(){
 function vAjustes(){
   return `<div class="stack" style="max-width:760px;gap:26px">
    <section class="stack"><h2>Departamentos</h2>
-    ${S.cfg.deptos.map((d,i)=>`<div class="two"><div class="field"><label for="dn-${i}">Nombre</label><input id="dn-${i}" value="${esc(d.nombre)}"></div><div class="field"><label for="dc-${i}">Capacidad (personas)</label><input id="dc-${i}" inputmode="numeric" value="${d.capacidad||""}"></div></div>`).join("")}
+    ${S.cfg.deptos.map((d,i)=>`<div class="two"><div class="field"><label for="dn-${i}">Nombre</label><input id="dn-${i}" value="${esc(d.nombre)}"></div><div class="field"><label for="dc-${i}">Capacidad sugerida (solo referencia, no limita)</label><input id="dc-${i}" inputmode="numeric" value="${d.capacidad||""}"></div></div>`).join("")}
     <div><button class="btn primary" id="saveDeptos">Guardar departamentos</button></div></section>
    <section class="stack"><h2>Plataformas y comisión</h2><p class="muted small" style="margin:0">La comisión se calcula sola al registrar una renta; revisa el porcentaje real que te cobra cada plataforma. Siempre puedes cambiar el monto en cada renta.</p>
     <div class="tablewrap"><table class="t" style="min-width:420px"><thead><tr><th>Plataforma</th><th>Comisión %</th><th></th></tr></thead><tbody>
@@ -660,7 +660,7 @@ function openReserva(r,preset){
       if(!body.checkin||!body.checkout||body.checkout<=body.checkin) return fail("La salida debe ser después de la llegada.");
       if(body.total<=0) return fail("Escribe el total cobrado.");
       if(body.anticipo>body.total) return fail("El anticipo no puede ser mayor que el total cobrado.");
-      const cap=(S.cfg.deptos.find(x=>x.id===body.depto)||{}).capacidad; if(cap&&body.personas>cap) return fail(`Ese departamento es para máximo ${cap} personas.`);
+      
       if(body.estado!=="cancelada"){const c=choque(body,r&&r.id);if(c) return fail(`Se cruza con la renta de ${c.huesped||"otro huésped"} (${fCorta(c.checkin)} → ${fCorta(c.checkout)}) en ese departamento.`);}
       store.set("ig-depto",body.depto);store.set("ig-plat",body.plataforma);
       $("#fSave").disabled=true;const ref=r?S.db.doc("ig_reservas/"+r.id):S.db.collection("ig_reservas").doc();
