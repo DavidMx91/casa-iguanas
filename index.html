@@ -531,7 +531,7 @@ function openReserva(r,preset){
     const calc=()=>{const n=Math.max(0,diffDays($("#rIn").value||todayStr(),$("#rOut").value||todayStr()));const t=num($("#rTot").value),c=num($("#rCom").value),rt=num($("#rRet").value);
       $("#rCalc").innerHTML=`<span>${n} noche${n===1?"":"s"}${n?` · ${money0(t/n)} por noche`:""}</span><span>Neto para ustedes: <b>${money(t-c-rt)}</b></span>`;
       const an=num($("#rAnt").value),pe=Math.max(0,t-an);
-      $("#rPend").innerHTML=`<span>Recibido: <b>${money(an)}</b></span><span>${an>t&&t>0?`<b style="color:var(--bad)">El anticipo es mayor que el total</b>`:pe>0?`Pendiente por cobrar: <b style="color:var(--warn)">${money(pe)}</b>`:`<b style="color:var(--good)">✓ Pagado completo</b>`}</span>`;};
+      $("#rPend").innerHTML=`<span>Recibido: <b>${money(an)}</b></span><span>${t<=0?`<span class="muted">Escribe el total para calcular lo pendiente</span>`:an>t?`<b style="color:var(--bad)">El anticipo es mayor que el total</b>`:pe>0?`Pendiente por cobrar: <b style="color:var(--warn)">${money(pe)}</b>`:`<b style="color:var(--good)">✓ Pagado completo</b>`}</span>`;};
     const autoCom=()=>{if(comTouched)return;const p=S.cfg.plataformas.find(x=>x.id===$("#rPlat").value);const t=num($("#rTot").value);$("#rCom").value=t&&p?Math.round(t*(+p.comision||0))/100:"";calc();};
     $("#rCom").addEventListener("input",()=>{comTouched=true;calc();});
     ["#rTot","#rPlat"].forEach(s=>$(s).addEventListener(s==="#rPlat"?"change":"input",()=>{if(s==="#rPlat")comTouched=false;autoCom();calc();}));
