@@ -316,12 +316,12 @@ function nochesEnMes(r,ym){const a=ym+"-01",b=addMonth(ym,1)+"-01";const s=r.che
 function statsMes(ym,deptoId){
   const rs=activas().filter(r=>!deptoId||r.depto===deptoId);
   const nDeptos=deptoId?1:S.cfg.deptos.length;
-  let n=0,bruto=0,net=0,com=0,ret=0,llegadas=0,personas=0;
+  let n=0,bruto=0,net=0,com=0,ret=0,llegadas=0,personas=0,vendidas=0,vendido=0,cobrado=0,porCobrar=0;
   for(const r of rs){const k=nochesEnMes(r,ym);const tot=noches(r)||1;if(k){n+=k;bruto+=(+r.total||0)*k/tot;net+=neto(r)*k/tot;com+=(+r.comision||0)*k/tot;ret+=(+r.retencion||0)*k/tot;}
-    if(monthOf(r.checkin)===ym){llegadas++;personas+=(+r.personas||0);}}
+    if(monthOf(r.checkin)===ym){llegadas++;personas+=(+r.personas||0);vendidas+=noches(r);vendido+=(+r.total||0);cobrado+=recibido(r);porCobrar+=pendiente(r);}}
   const disp=nDeptos*daysIn(ym);
   const gastos=S.gastos.filter(g=>monthOf(g.fecha)===ym&&(!deptoId||g.depto===deptoId||g.depto==="ambos")).reduce((s,g)=>s+(deptoId&&g.depto==="ambos"?(+g.monto||0)/S.cfg.deptos.length:(+g.monto||0)),0);
-  return {noches:n,disp,ocup:disp?n/disp*100:0,bruto,neto:net,com,ret,llegadas,personas,adr:n?bruto/n:0,gastos,util:net-gastos};
+  return {vendidas,vendido,cobrado,porCobrar,noches:n,disp,ocup:disp?n/disp*100:0,bruto,neto:net,com,ret,llegadas,personas,adr:n?bruto/n:0,gastos,util:net-gastos};
 }
 function statsPlat(ym){ /* ym puede ser "YYYY" para el año */
   const out={};for(const p of S.cfg.plataformas)out[p.id]={res:0,noches:0,personas:0,bruto:0,com:0,neto:0};
@@ -352,11 +352,11 @@ function vResumen(){
   const dOcup=prev.disp&&prev.noches?t.ocup-prev.ocup:null;
   let h=`<div class="kpis">
     <div class="kpi"><div class="label">Ocupación</div><div class="v">${pct(t.ocup)}</div><div class="s">${dOcup===null?"del mes":(dOcup>=0?"▲ ":"▼ ")+Math.abs(dOcup).toFixed(0)+" pts vs mes anterior"}</div></div>
-    <div class="kpi"><div class="label">Noches rentadas</div><div class="v">${t.noches}</div><div class="s">de ${t.disp} disponibles</div></div>
+    <div class="kpi"><div class="label">Noches vendidas</div><div class="v">${t.vendidas}</div><div class="s">${t.vendidas===t.noches?`de ${t.disp} disponibles en el mes`:`${t.noches} caen en este mes (de ${t.disp}); el resto en otro mes`}</div></div>
     <div class="kpi"><div class="label">Huéspedes</div><div class="v">${t.personas}</div><div class="s">${t.llegadas} llegada${t.llegadas===1?"":"s"} en el mes</div></div>
-    <div class="kpi"><div class="label">Ingreso neto</div><div class="v">${money0(t.neto)}</div><div class="s">bruto ${money0(t.bruto)} · tarifa prom. ${money0(t.adr)}/noche</div></div>
+    <div class="kpi"><div class="label">Cobrado</div><div class="v">${money0(t.cobrado)}</div><div class="s">vendido ${money0(t.vendido)} · por cobrar ${money0(t.porCobrar)}</div></div>
     <div class="kpi"><div class="label">Gastos</div><div class="v">${money0(t.gastos)}</div><div class="s">operación del mes</div></div>
-    <div class="kpi"><div class="label">Utilidad</div><div class="v" style="color:${t.util<0?"var(--bad)":"var(--ink)"}">${money0(t.util)}</div><div class="s">neto menos gastos</div></div>
+    <div class="kpi"><div class="label">Utilidad</div><div class="v" style="color:${t.util<0?"var(--bad)":"var(--ink)"}">${money0(t.util)}</div><div class="s">ingreso de las noches de este mes (${money0(t.neto)}) menos gastos</div></div>
   </div>`;
   if(!S.reservas.length&&S.ready) h=`<div class="empty" style="margin-bottom:18px"><strong>Aún no hay rentas registradas</strong><span>Registra la primera con “+ Nueva renta”, y la inversión inicial en su pestaña para ver cuándo la recuperan.</span></div>`+h;
   h+=`<div class="grid2"><section class="stack">
