@@ -204,6 +204,39 @@ table.t td.cur{font-weight:700}
   .docbar{display:none!important}
   .paper{box-shadow:none;max-width:none;padding:0}
 }
+
+/* calendario completo */
+.mcal{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:10px}
+.mhead,.mgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.mhead span{font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);text-align:center;padding:4px 0}
+.mday{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:6px;min-height:96px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.mday.pad{background:transparent;border:0}
+.mday.past{opacity:.72}
+.mday.today{border:2px solid var(--ink);opacity:1}
+.mdate{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+.mnum{font-family:var(--f-display);font-weight:700;font-size:1.05rem}
+.mwd{font-size:.7rem;color:var(--muted);text-transform:capitalize}
+.mlib{margin-left:auto;font-size:.66rem;font-weight:700;color:var(--good)}
+.mlib.full{color:var(--bad)}
+.mchip{display:block;width:100%;text-align:left;border:0;border-radius:6px;padding:3px 6px;font:600 .7rem/1.3 var(--f-body);white-space:normal;overflow-wrap:anywhere;cursor:pointer;color:#fff}
+.mchip b{font-weight:800;opacity:.85;margin-right:2px}
+.mchip i{font-style:normal;opacity:.8}
+.mchip.next{background:#C62828}
+.mchip.in{background:#2E7D32}
+.mchip.far{background:#F2C200;color:#3B2F00}
+.mchip.cx{background:#1E5FB4}
+.mchip.done{background:#9AA39A}
+.mchip.free{background:transparent;border:1px dashed var(--line);color:var(--muted)}
+.mleg i{width:12px;height:12px;border-radius:3px}
+.mleg i.next{background:#C62828}.mleg i.in{background:#2E7D32}.mleg i.far{background:#F2C200}.mleg i.cx{background:#1E5FB4}.mleg i.done{background:#9AA39A}.mleg i.free{border:1px dashed var(--muted)}
+.mleg{margin-top:10px}
+@media (max-width:760px){
+  .mhead{display:none}
+  .mgrid{grid-template-columns:1fr}
+  .mday.pad{display:none}
+  .mday{min-height:0}
+  .mchip{font-size:.82rem;padding:6px 8px;white-space:normal}
+}
 @media (prefers-reduced-motion:no-preference){.sheet{animation:up .18s ease-out}@keyframes up{from{transform:translateY(16px);opacity:.6}}}
 </style>
 </head>
@@ -300,7 +333,8 @@ const TABS=["resumen","calendario","reservas","deptos","analisis","gastos","inve
 {const t=store.get("ig-tab");if(TABS.includes(t))S.tab=t;const h=location.hash.slice(1);if(TABS.includes(h))S.tab=h;}
 
 /* ---------- cálculos ---------- */
-const activas=()=>S.reservas.filter(r=>r.estado!=="cancelada");
+const inactiva=r=>r.estado==="cancelada"||r.estado==="noshow";
+const activas=()=>S.reservas.filter(r=>!inactiva(r));
 const platIdx=id=>Math.max(0,S.cfg.plataformas.findIndex(p=>p.id===id));
 const platCol=id=>PCOL[platIdx(id)%PCOL.length];
 const platNom=id=>(S.cfg.plataformas.find(p=>p.id===id)||{}).nombre||"Otra";
@@ -310,8 +344,8 @@ const noches=r=>Math.max(0,diffDays(r.checkin,r.checkout));
 const neto=r=>Math.round(((+r.total||0)-(+r.comision||0)-(+r.retencion||0))*100)/100;
 /* Pagos del huesped: 'anticipo' = lo recibido hasta hoy. Rentas viejas sin ese dato: pagado:true = todo, pagado:false = nada. */
 const recibido=r=>(r.anticipo!==undefined&&r.anticipo!==null&&r.anticipo!=="")?(+r.anticipo||0):(r.pagado===false?0:(+r.total||0));
-const pendiente=r=>r.estado==="cancelada"?0:Math.max(0,Math.round(((+r.total||0)-recibido(r))*100)/100);
-const pagoPill=r=>{if(r.estado==="cancelada")return "";const p=pendiente(r),a=recibido(r);if(p<=0)return "";return a>0?`<span class="pill warn">Anticipo ${money0(a)} · faltan ${money0(p)}</span>`:`<span class="pill warn">Sin pago · faltan ${money0(p)}</span>`;};
+const pendiente=r=>inactiva(r)?0:Math.max(0,Math.round(((+r.total||0)-recibido(r))*100)/100);
+const pagoPill=r=>{if(inactiva(r))return "";const p=pendiente(r),a=recibido(r);if(p<=0)return "";return a>0?`<span class="pill warn">Anticipo ${money0(a)} · faltan ${money0(p)}</span>`:`<span class="pill warn">Sin pago · faltan ${money0(p)}</span>`;};
 function nochesEnMes(r,ym){const a=ym+"-01",b=addMonth(ym,1)+"-01";const s=r.checkin>a?r.checkin:a,e=r.checkout<b?r.checkout:b;return Math.max(0,diffDays(s,e));}
 function statsMes(ym,deptoId){
   const rs=activas().filter(r=>!deptoId||r.depto===deptoId);
@@ -319,6 +353,7 @@ function statsMes(ym,deptoId){
   let n=0,bruto=0,net=0,com=0,ret=0,llegadas=0,personas=0,vendidas=0,vendido=0,cobrado=0,porCobrar=0;
   for(const r of rs){const k=nochesEnMes(r,ym);const tot=noches(r)||1;if(k){n+=k;bruto+=(+r.total||0)*k/tot;net+=neto(r)*k/tot;com+=(+r.comision||0)*k/tot;ret+=(+r.retencion||0)*k/tot;}
     if(monthOf(r.checkin)===ym){llegadas++;personas+=(+r.personas||0);vendidas+=noches(r);vendido+=(+r.total||0);cobrado+=recibido(r);porCobrar+=pendiente(r);}}
+  for(const r of S.reservas.filter(x=>inactiva(x)&&(!deptoId||x.depto===deptoId)&&monthOf(x.checkin)===ym))cobrado+=recibido(r);
   const disp=nDeptos*daysIn(ym);
   const gastos=S.gastos.filter(g=>monthOf(g.fecha)===ym&&(!deptoId||g.depto===deptoId||g.depto==="ambos")).reduce((s,g)=>s+(deptoId&&g.depto==="ambos"?(+g.monto||0)/S.cfg.deptos.length:(+g.monto||0)),0);
   return {vendidas,vendido,cobrado,porCobrar,noches:n,disp,ocup:disp?n/disp*100:0,bruto,neto:net,com,ret,llegadas,personas,adr:n?bruto/n:0,gastos,util:net-gastos};
@@ -404,8 +439,45 @@ function calendarHTML(compact){
   h+=`</div></div><div class="legend">${S.cfg.plataformas.map(p=>`<span><i style="background:${platCol(p.id)}"></i>${esc(p.nombre)}</span>`).join("")}<span><i style="background:var(--soft);border:1px solid var(--line)"></i>Libre</span></div>`;
   return h;
 }
+/* ---------- calendario completo del mes ---------- */
+const DIAS_SEM=["Lun","Mar","Mié","Jue","Vie","Sáb","Dom"];
+function estadoCal(r,hoy){
+  if(inactiva(r)) return {k:"cx",t:r.estado==="noshow"?"No llegó":"Cancelada"};
+  if(r.checkout<=hoy) return {k:"done",t:"Ya salió"};
+  if(r.checkin<=hoy) return {k:"in",t:"Hospedado"};
+  if(diffDays(hoy,r.checkin)>30) return {k:"far",t:"Llega en más de 1 mes"};
+  return {k:"next",t:"Por llegar"};
+}
+const deptoCorto=n=>String(n||"").replace(/departamento/i,"Depto");
+function mesCompletoHTML(){
+  const N=daysIn(S.mes), hoy=todayStr();
+  const lead=(parseD(S.mes+"-01").getDay()+6)%7;
+  let h=`<div class="mcal"><div class="mhead">${DIAS_SEM.map(d=>`<span>${d}</span>`).join("")}</div><div class="mgrid">`;
+  for(let i=0;i<lead;i++) h+=`<div class="mday pad" aria-hidden="true"></div>`;
+  for(let d=1;d<=N;d++){
+    const f=S.mes+"-"+pad(d), dt=parseD(f);
+    const wd=dt.toLocaleDateString("es-MX",{weekday:"long"});
+    let libres=0, rows="";
+    for(const dp of S.cfg.deptos){
+      const r=activas().find(x=>x.depto===dp.id&&x.checkin<=f&&f<x.checkout);
+      const sale=activas().find(x=>x.depto===dp.id&&x.checkout===f);
+      const cx=S.reservas.filter(x=>inactiva(x)&&x.depto===dp.id&&x.checkin<=f&&f<x.checkout);
+      if(r){
+        const e=estadoCal(r,hoy), llega=r.checkin===f;
+        rows+=`<button class="mchip ${e.k}" data-edit="${esc(r.id)}" title="${esc(`${r.huesped||"Huésped"} · ${dp.nombre} · ${fCorta(r.checkin)} → ${fCorta(r.checkout)} · ${r.personas||0} pers. · ${e.t}`)}"><b>${esc(deptoCorto(dp.nombre))}</b> ${llega?"▸ ":""}${esc(r.huesped||"Huésped")} · ${r.personas||0}p</button>`;
+      } else {
+        libres++;
+        rows+=`<button class="mchip free" data-nueva="${dp.id}|${f}" title="Libre · registrar renta"><b>${esc(deptoCorto(dp.nombre))}</b> Libre${sale?` <i>· sale ${esc((sale.huesped||"").split(" ")[0])}</i>`:""}</button>`;
+      }
+      for(const c of cx) if(!r) rows+=`<button class="mchip cx" data-edit="${esc(c.id)}" title="${esc(estadoCal(c,hoy).t)}"><b>${esc(deptoCorto(dp.nombre))}</b> ${esc(c.huesped||"Huésped")} · ${estadoCal(c,hoy).t}</button>`;
+    }
+    h+=`<div class="mday${f===hoy?" today":""}${f<hoy?" past":""}"><div class="mdate"><span class="mnum">${d}</span><span class="mwd">${wd}</span>${libres?`<span class="mlib">${libres} libre${libres===1?"":"s"}</span>`:`<span class="mlib full">Lleno</span>`}</div>${rows}</div>`;
+  }
+  h+=`</div></div><div class="legend mleg"><span><i class="next"></i>Por llegar (próximo mes)</span><span><i class="in"></i>Hospedado ahora</span><span><i class="far"></i>Llega en más de 1 mes</span><span><i class="cx"></i>Cancelada o no llegó</span><span><i class="done"></i>Ya salió</span><span><i class="free"></i>Libre</span></div>`;
+  return h;
+}
 function vCalendario(){
-  return `<div class="stack"><div class="block-head"><h2>Calendario de ${monthLabel(S.mes)}</h2><span class="muted small">Toca un día libre para registrar una renta, o una renta para editarla</span></div>${calendarHTML(false)}
+  return `<div class="stack"><div class="block-head"><h2>Calendario de ${monthLabel(S.mes)}</h2><span class="muted small">Toca un día libre para registrar una renta, o una renta para editarla. ▸ = día de llegada</span></div>${mesCompletoHTML()}
   <div class="tablewrap"><table class="t"><thead><tr><th>Departamento</th><th>Noches rentadas</th><th>Libres</th><th>Ocupación</th><th>Huéspedes</th><th>Ingreso neto</th></tr></thead><tbody>
   ${S.cfg.deptos.map(d=>{const s=statsMes(S.mes,d.id);return `<tr><td>${esc(d.nombre)}</td><td>${s.noches}</td><td>${s.disp-s.noches}</td><td class="cur">${pct(s.ocup)}</td><td>${s.personas}</td><td>${money0(s.neto)}</td></tr>`}).join("")}
   ${(()=>{const s=statsMes(S.mes);return `<tr class="total"><td>Total</td><td>${s.noches}</td><td>${s.disp-s.noches}</td><td>${pct(s.ocup)}</td><td>${s.personas}</td><td>${money0(s.neto)}</td></tr>`})()}
@@ -415,14 +487,14 @@ function vCalendario(){
 function vReservas(){
   const f=S.filt, q=f.q.trim().toLowerCase();
   const rs=S.reservas.filter(r=>nochesEnMes(r,S.mes)>0||monthOf(r.checkin)===S.mes).filter(r=>(!f.depto||r.depto===f.depto)&&(!f.plat||r.plataforma===f.plat)&&(!q||((r.huesped||"")+" "+(r.nota||"")).toLowerCase().includes(q))).sort((a,b)=>a.checkin.localeCompare(b.checkin));
-  const tot=rs.filter(r=>r.estado!=="cancelada").reduce((s,r)=>s+neto(r),0);
+  const tot=rs.filter(r=>!inactiva(r)).reduce((s,r)=>s+neto(r),0);
   let h=`<div class="filters"><input id="fq" class="inp" type="search" placeholder="Buscar huésped o nota" value="${esc(f.q)}" style="flex:1 1 180px">
     <select id="fd" class="inp"><option value="">Ambos departamentos</option>${S.cfg.deptos.map(d=>`<option value="${d.id}"${f.depto===d.id?" selected":""}>${esc(d.nombre)}</option>`).join("")}</select>
     <select id="fp" class="inp"><option value="">Todas las plataformas</option>${S.cfg.plataformas.map(p=>`<option value="${p.id}"${f.plat===p.id?" selected":""}>${esc(p.nombre)}</option>`).join("")}</select></div>
     <p class="muted small" style="margin:10px 0 0">${rs.length} renta${rs.length===1?"":"s"} con noches en ${monthLabel(S.mes)} · neto total de esas rentas ${money0(tot)}</p>`;
   if(!rs.length) return h+`<div class="empty" style="margin-top:14px"><strong>Sin rentas en este mes</strong><span>Usa “+ Nueva renta” o toca un día libre en el Calendario.</span></div>`;
-  return h+`<div class="list">${rs.map(r=>{const c=r.estado==="cancelada";return `<div class="item click" data-edit="${esc(r.id)}" tabindex="0"><div style="min-width:0"><div class="t"${c?' style="text-decoration:line-through;color:var(--muted)"':""}>${esc(r.huesped||"Huésped")}</div>
-    <div class="d"><span class="pill neutral" style="background:transparent;border:1px solid ${platCol(r.plataforma)}">${esc(platNom(r.plataforma))}</span><span>${esc(deptoNom(r.depto))}</span><span>· ${fCorta(r.checkin)} → ${fCorta(r.checkout)} (${noches(r)} noche${noches(r)===1?"":"s"})</span><span>· ${r.personas||0} pers.</span>${c?'<span class="pill bad">Cancelada</span>':""}${pagoPill(r)}</div>
+  return h+`<div class="list">${rs.map(r=>{const c=inactiva(r);return `<div class="item click" data-edit="${esc(r.id)}" tabindex="0"><div style="min-width:0"><div class="t"${c?' style="text-decoration:line-through;color:var(--muted)"':""}>${esc(r.huesped||"Huésped")}</div>
+    <div class="d"><span class="pill neutral" style="background:transparent;border:1px solid ${platCol(r.plataforma)}">${esc(platNom(r.plataforma))}</span><span>${esc(deptoNom(r.depto))}</span><span>· ${fCorta(r.checkin)} → ${fCorta(r.checkout)} (${noches(r)} noche${noches(r)===1?"":"s"})</span><span>· ${r.personas||0} pers.</span>${c?`<span class="pill bad">${r.estado==="noshow"?"No llegó":"Cancelada"}</span>`:""}${pagoPill(r)}</div>
     ${r.nota?`<div class="d" style="font-style:italic;display:block">Nota: ${esc(r.nota)}</div>`:""}</div>
     <div class="m">${money0(neto(r))}<div class="small muted" style="font-weight:400">bruto ${money0(r.total)}</div></div></div>`}).join("")}</div>`;
 }
@@ -530,6 +602,7 @@ function bindView(){
   v.querySelectorAll("[data-editg]").forEach(el=>el.onclick=()=>openGasto(S.gastos.find(g=>g.id===el.dataset.editg)));
   v.querySelectorAll("[data-editi]").forEach(el=>el.onclick=()=>openInv(S.inversion.find(g=>g.id===el.dataset.editi)));
   const fq=$("#fq"); if(fq){fq.oninput=()=>{S.filt.q=fq.value;const p=fq.selectionStart;render();const n=$("#fq");n.focus();try{n.setSelectionRange(p,p)}catch(e){}};$("#fd").onchange=e=>{S.filt.depto=e.target.value;render()};$("#fp").onchange=e=>{S.filt.plat=e.target.value;render()};}
+  if(S.tab==="calendario"&&innerWidth<760&&!S._calScroll){S._calScroll=true;const t=v.querySelector(".mday.today");if(t)setTimeout(()=>t.scrollIntoView({block:"start"}),150);}
   const sdoc=$("#saveDocs"); if(sdoc) sdoc.onclick=()=>{const d={};for(const k of Object.keys(DEFAULT_CFG.docs)){const el=$("#doc-"+k);d[k]=el?el.value.trim():"";}saveCfg({...S.cfg,docs:d},"Datos guardados");};
   const sd=$("#saveDeptos"); if(sd) sd.onclick=()=>saveCfg({...S.cfg,deptos:S.cfg.deptos.map((d,i)=>({...d,nombre:$("#dn-"+i).value.trim()||d.nombre,capacidad:parseInt($("#dc-"+i).value,10)||null}))},"Departamentos guardados");
   const readPlats=()=>S.cfg.plataformas.map((p,i)=>({...p,nombre:$("#pn-"+i).value.trim()||p.nombre,comision:num($("#pc-"+i).value)}));
@@ -629,7 +702,7 @@ function openReserva(r,preset){
     <div class="field"><label for="rTot">Total cobrado al huésped (MXN)</label><input id="rTot" class="bigin" inputmode="decimal" value="${d.total||""}" placeholder="$0.00"></div>
     <div class="two"><div class="field"><label for="rCom">Comisión de la plataforma</label><input id="rCom" inputmode="decimal" value="${d.comision??""}" placeholder="$0"></div><div class="field"><label for="rRet">Retenciones / impuestos</label><input id="rRet" inputmode="decimal" value="${d.retencion||""}" placeholder="$0"></div></div>
     <div class="calc" id="rCalc"></div>
-    <div class="two"><div class="field"><label for="rEst">Estado</label><select id="rEst"><option value="confirmada"${d.estado!=="cancelada"?" selected":""}>Confirmada</option><option value="cancelada"${d.estado==="cancelada"?" selected":""}>Cancelada</option></select></div>
+    <div class="two"><div class="field"><label for="rEst">Estado</label><select id="rEst"><option value="confirmada"${!inactiva(d)?" selected":""}>Confirmada</option><option value="cancelada"${d.estado==="cancelada"?" selected":""}>Cancelada</option><option value="noshow"${d.estado==="noshow"?" selected":""}>No llegó</option></select></div>
     <div class="field"><label for="rAnt">Anticipo / pagos recibidos (MXN)</label><input id="rAnt" inputmode="decimal" value="${r?recibido(d)||"":""}" placeholder="$0"></div></div>
     <div class="addrow" style="margin-top:-6px"><button type="button" class="btn sm" id="rPagoTotal">Pagó completo</button><button type="button" class="btn sm" id="rPago50">Anticipo 50%</button><button type="button" class="btn sm" id="rPago0">Sin pago</button></div>
     <div class="calc" id="rPend"></div>
@@ -661,10 +734,10 @@ function openReserva(r,preset){
       if(body.total<=0) return fail("Escribe el total cobrado.");
       if(body.anticipo>body.total) return fail("El anticipo no puede ser mayor que el total cobrado.");
       
-      if(body.estado!=="cancelada"){const c=choque(body,r&&r.id);if(c) return fail(`Se cruza con la renta de ${c.huesped||"otro huésped"} (${fCorta(c.checkin)} → ${fCorta(c.checkout)}) en ese departamento.`);}
+      if(!inactiva(body)){const c=choque(body,r&&r.id);if(c) return fail(`Se cruza con la renta de ${c.huesped||"otro huésped"} (${fCorta(c.checkin)} → ${fCorta(c.checkout)}) en ese departamento.`);}
       store.set("ig-depto",body.depto);store.set("ig-plat",body.plataforma);
       $("#fSave").disabled=true;const ref=r?S.db.doc("ig_reservas/"+r.id):S.db.collection("ig_reservas").doc();
-      if(await write(()=>ref.set(body))){closeModal();toast(r?"Renta actualizada":"Renta registrada");if(!r&&nochesEnMes(body,S.mes)===0){S.mes=monthOf(body.checkin);render();}if(!r&&body.estado!=="cancelada")docChooser({...body,id:ref.id});} else $("#fSave").disabled=false;};
+      if(await write(()=>ref.set(body))){closeModal();toast(r?"Renta actualizada":"Renta registrada");if(!r&&nochesEnMes(body,S.mes)===0){S.mes=monthOf(body.checkin);render();}if(!r&&!inactiva(body))docChooser({...body,id:ref.id});} else $("#fSave").disabled=false;};
   });
 }
 function openGasto(g){
